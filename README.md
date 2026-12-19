@@ -9,6 +9,9 @@
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Open-Meteo](https://img.shields.io/badge/Datos-Open--Meteo-F59E0B)
+![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-22C55E)
+![PRs bienvenidos](https://img.shields.io/badge/PRs-bienvenidos-38BDF8)
 
 ## ✨ Qué hace
 
@@ -52,3 +55,11 @@ public/brand/     logo e ícono de Nubi
 
 Los datos meteorológicos vienen de [Open-Meteo](https://open-meteo.com/), gratis y sin clave
 (licencia CC BY 4.0).
+
+## 🤝 Contribuir
+
+¿Quieres ayudar? Lee la [guía para contribuir](CONTRIBUTING.md). Los issues y pull requests son bienvenidos.
+
+## 📄 Licencia
+
+[MIT](LICENSE) © 2026 Eddy Moya

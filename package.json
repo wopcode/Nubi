@@ -1,6 +1,26 @@
 {
   "name": "nubi",
   "version": "0.1.0",
+  "description": "Nubi: el clima de tu ciudad, claro y bonito. Clima actual y pronóstico de 7 días con Next.js, Tailwind y Open-Meteo.",
+  "author": "Eddy Moya",
+  "license": "MIT",
+  "homepage": "https://github.com/WopCode/Nubi#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WopCode/Nubi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/WopCode/Nubi/issues"
+  },
+  "keywords": [
+    "weather",
+    "forecast",
+    "clima",
+    "nextjs",
+    "react",
+    "tailwindcss",
+    "open-meteo"
+  ],
   "private": true,
   "scripts": {
     "dev": "next dev",
