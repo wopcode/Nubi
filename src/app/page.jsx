@@ -1,149 +1,196 @@
-import {
-    IconBrandFacebook,
-    IconBrandGithubFilled,
-    IconBrandMeta,
-    IconMapPinFilled,
-    IconMoonFilled,
-    IconSearch,
-    IconTemperatureCelsius,
-} from "@tabler/icons-react";
+"use client";
+
+import { IconAlertTriangle, IconBrandGithubFilled, IconRefresh } from "@tabler/icons-react";
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
+import Card from "@/components/Card";
+import Controls from "@/components/Controls";
+import CurrentWeather from "@/components/CurrentWeather";
+import Forecast from "@/components/Forecast";
+import Highlights from "@/components/Highlights";
+import SearchBar from "@/components/SearchBar";
+import Skeleton from "@/components/Skeleton";
+import { describeWeather, getWeather } from "@/lib/weather";
+import { themeClasses } from "@/lib/themes";
+
+const STORAGE_KEY = "nubi:prefs";
+const DEFAULT_PLACE = { name: "La Paz", region: "Bolivia", lat: -16.5, lon: -68.15 };
 
 export default function Home() {
+    const [place, setPlace] = useState(DEFAULT_PLACE);
+    const [unit, setUnit] = useState("c");
+    const [dark, setDark] = useState(false);
+    const [ready, setReady] = useState(false);
+
+    const [data, setData] = useState(null);
+    const [status, setStatus] = useState("loading"); // loading | ready | error
+    const [error, setError] = useState("");
+    const [reloadKey, setReloadKey] = useState(0);
+
+    const [locating, setLocating] = useState(false);
+    const [notice, setNotice] = useState("");
+
+    // Leer preferencias guardadas (solo en el navegador).
+    useEffect(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+            if (saved?.place) setPlace(saved.place);
+            if (saved?.unit === "c" || saved?.unit === "f") setUnit(saved.unit);
+            setDark(
+                typeof saved?.dark === "boolean"
+                    ? saved.dark
+                    : window.matchMedia("(prefers-color-scheme: dark)").matches,
+            );
+        } catch {
+            // Preferencias dañadas: se usan las de por defecto.
+        }
+        setReady(true);
+    }, []);
+
+    useEffect(() => {
+        if (!ready) return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ place, unit, dark }));
+    }, [ready, place, unit, dark]);
+
+    // Pedir el clima cada vez que cambia el lugar.
+    useEffect(() => {
+        if (!ready) return;
+        const controller = new AbortController();
+        setStatus("loading");
+        getWeather(place, controller.signal)
+            .then((result) => {
+                setData(result);
+                setStatus("ready");
+            })
+            .catch((err) => {
+                if (err.name === "AbortError") return;
+                setError(err.message || "No se pudo obtener el clima.");
+                setStatus("error");
+            });
+        return () => controller.abort();
+    }, [place, ready, reloadKey]);
+
+    useEffect(() => {
+        if (!notice) return;
+        const timer = setTimeout(() => setNotice(""), 6000);
+        return () => clearTimeout(timer);
+    }, [notice]);
+
+    const locate = useCallback(() => {
+        if (!navigator.geolocation) {
+            setNotice("Tu navegador no permite obtener la ubicación.");
+            return;
+        }
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setLocating(false);
+                setPlace({
+                    name: "Mi ubicación",
+                    region: "",
+                    lat: pos.coords.latitude,
+                    lon: pos.coords.longitude,
+                });
+            },
+            () => {
+                setLocating(false);
+                setNotice("No se pudo obtener tu ubicación. Revisa el permiso del navegador.");
+            },
+            { timeout: 10000 },
+        );
+    }, []);
+
+    const kind = data ? describeWeather(data.current.code).kind : "clear";
+    const background = themeClasses(kind, data ? data.current.isDay : true, dark);
+
     return (
-        <main className="flex h-dvh items-center justify-between bg-white">
-            {/* card time home */}
-            <div className="h-full p-10 w-2/6">
-                <div className="bg-gradient-to-t from-white via-blue-100 to-blue-300 rounded-2xl h-full shadow-[0px_0px_25px_0px_rgba(0,0,0,0.5)]">
-                    <div className="flex justify-center pt-10 h-96">
-                        <img
-                            src="https://cdn-icons-png.flaticon.com/128/2698/2698194.png"
-                            className="h-56 my-20"
+        <main className={`min-h-dvh bg-gradient-to-br ${background} transition-colors duration-700`}>
+            <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+                <header className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-3 text-white">
+                        <Image
+                            src="/brand/logo-icon.svg"
+                            alt=""
+                            width={40}
+                            height={40}
+                            unoptimized
+                            priority
+                        />
+                        <span className="text-3xl font-extrabold tracking-tight">nubi</span>
+                    </div>
+                    <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1">
+                        <SearchBar onSelect={setPlace} />
+                    </div>
+                    <div className="ml-auto sm:ml-0">
+                        <Controls
+                            unit={unit}
+                            dark={dark}
+                            locating={locating}
+                            onLocate={locate}
+                            onToggleDark={() => setDark((v) => !v)}
+                            onToggleUnit={() => setUnit((u) => (u === "c" ? "f" : "c"))}
                         />
                     </div>
-                    <div className="font-thin">
-                        <div className=" py-20 text-center my-4">
-                            <div className="text-9xl ">20°C</div>
-                            <div className="text-4xl ">Nublado</div>
-                        </div>
-                        <div className=" py-5 text-center">
-                            <div className="text-2xl">jueves • 4 de junio</div>
-                            <div className="text-2xl flex justify-center">
-                                <IconMapPinFilled
-                                    width={22}
-                                    height={22}
-                                    className="mr-2 mt-1"
-                                />
-                                la paz
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {/*end card time home */}
+                </header>
 
-            <div className="h-full w-4/6">
-                <div className=" flex h-1/6 justify-between">
-                    {/* button input search*/}
-                    <div className="mt-14 flex w-full justify-center">
-                        <label class="block ml-10 w-96">
-                            <input
-                                type="search"
-                                name="search"
-                                class=" px-5 py-2 bg-sky-50 shadow-sm placeholder-slate-400 focus:outline-none   block w-full rounded-[20px] sm:text-lg focus:ring-1"
-                                placeholder="Buscar..."
-                            />
-                        </label>
-                        <button
-                            className="w-11 h-11 rounded-full bg-white flex justify-center items-center ml-5 shadow-[0px_0px_15px_0px_rgba(0,0,0,0.5)] hover:bg-sky-700  hover:text-white text-sky-600"
-                            title="Buscar"
-                        >
-                            <IconSearch width={22} height={22} />
-                        </button>
-                    </div>
-                    {/* end button input search*/}
+                {notice && (
+                    <p role="status" className="rounded-2xl border border-white/25 bg-white/15 px-4 py-3 text-sm text-white backdrop-blur-xl">
+                        {notice}
+                    </p>
+                )}
 
-                    {/* button three right */}
-                    <div className="mt-5 flex">
+                {status === "loading" && <Skeleton />}
+
+                {status === "error" && (
+                    <Card className="flex flex-col items-center gap-4 p-10 text-center text-white">
+                        <IconAlertTriangle size={40} aria-hidden="true" />
+                        <p className="text-xl">{error}</p>
+                        <p className="text-white/70">Revisa tu conexión a internet e inténtalo de nuevo.</p>
                         <button
-                            className="w-12 h-12 rounded-full bg-sky-700 flex justify-center items-center shadow-[0px_0px_15px_0px_rgba(0,0,0,0.5)]
-                        hover:bg-sky-100  hover:text-sky-600 text-white"
-                            title="Mi ubicacion Actual"
+                            type="button"
+                            onClick={() => setReloadKey((k) => k + 1)}
+                            className="flex items-center gap-2 rounded-full bg-white/20 px-5 py-2 transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                         >
-                            <IconMapPinFilled width={25} height={25} />
+                            <IconRefresh size={18} aria-hidden="true" />
+                            Reintentar
                         </button>
-                        <button
-                            className="w-12 h-12 rounded-full bg-sky-700 flex justify-center items-center ml-5 shadow-[0px_0px_15px_0px_rgba(0,0,0,0.5)] hover:bg-sky-100  hover:text-sky-600 text-white"
-                            title="Modo Oscuro/Claro"
+                    </Card>
+                )}
+
+                {status === "ready" && data && (
+                    <div className="grid gap-6 lg:grid-cols-[minmax(320px,380px)_1fr]">
+                        <CurrentWeather place={place} data={data} unit={unit} />
+                        <div className="flex flex-col gap-6">
+                            <Highlights data={data} unit={unit} />
+                            <Forecast data={data} unit={unit} />
+                        </div>
+                    </div>
+                )}
+
+                <footer className="flex flex-col items-center gap-2 pt-4 text-center text-sm text-white/80 sm:flex-row sm:justify-between sm:text-left">
+                    <p>
+                        © {new Date().getFullYear()} Nubi · Código abierto · Hecho con ❤️ por Eddy Moya
+                    </p>
+                    <p className="flex items-center gap-3">
+                        <a
+                            href="https://open-meteo.com/"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline decoration-white/40 underline-offset-2 hover:decoration-white"
                         >
-                            <IconMoonFilled width={25} height={25} />
-                        </button>
-                        <button
-                            className="w-12 h-12 rounded-full bg-sky-700 flex justify-center items-center ml-5 mr-5 shadow-[0px_0px_15px_0px_rgba(0,0,0,0.5)] hover:bg-sky-100  hover:text-sky-600 text-white"
-                            title="Celsius/Fahrenheit"
+                            Datos del clima: Open-Meteo
+                        </a>
+                        <a
+                            href="https://github.com/WopCode"
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label="GitHub"
+                            className="hover:text-white"
                         >
-                            <IconTemperatureCelsius width={25} height={25} />
-                        </button>
-                    </div>
-                    {/* end button three right */}
-                </div>
-                <div className="h-2/6 font-normal">
-                    <div className="text-3xl">Lo mas destacado de hoy</div>
-                    <div className="flex justify-evenly mx-10 mt-5">
-                        <div className="bg-red-200 w-1/3 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet euismod gubergren
-                            sed eos dolor sit nonummy dolore diam nonumy
-                            suscipit sed. Dolore elit diam eum eu takimata lorem
-                            delenit adipiscing illum et. Erat duis lorem ipsum
-                            tempor at molestie et justo labore nonummy aliquyam
-                            ad et.
-                        </div>
-                        <div className="bg-red-200 w-1/3 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet euismod gubergren
-                            sed eos dolor sit nonummy dolore diam nonumy
-                            suscipit sed. Dolore elit diam eum eu takimata lorem
-                            delenit adipiscing illum et. Erat duis lorem ipsum
-                            tempor at molestie et justo labore nonummy aliquyam
-                            ad et.
-                        </div>
-                        <div className="bg-red-200 w-1/3 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet euismod gubergren
-                            sed eos dolor sit nonummy dolore diam nonumy
-                            suscipit sed. Dolore elit diam eum eu takimata lorem
-                            delenit adipiscing illum et. Erat duis lorem ipsum
-                            tempor at molestie et justo labore nonummy aliquyam
-                            ad et.
-                        </div>
-                    </div>
-                </div>
-                <div className="h-2/6">
-                    <div className="text-3xl">Pronostico del Tiempo</div>
-                    <div className="flex justify-evenly mx-10 mt-5">
-                        <div className="bg-red-200 w-1/5 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet eufgdfgdfgdfg. Dt.
-                        </div>
-                        <div className="bg-red-200 w-1/5 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet eufgdfgdfgdfg. Dt.
-                        </div>
-                        <div className="bg-red-200 w-1/5 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet eufgdfgdfgdfg. Dt.
-                        </div>
-                        <div className="bg-red-200 w-1/5 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet eufgdfgdfgdfg. Dt.
-                        </div>
-                        <div className="bg-red-200 w-1/5 m-5 p-5">
-                            Lorem ipsum dolor sit amet amet eufgdfgdfgdfg. Dt.
-                        </div>
-                    </div>
-                </div>
-                <div className="flex h-1/6 justify-between items-end pb-10">
-                    <div className=" m-5 text-xl w-full text-center">
-                        © 2024 Open Source | Made by ❤️ Eddy Moya
-                    </div>
-                    <div className=" m-5 flex pr-10 text-2xl">
-                        <IconBrandMeta width={35} height={35} className="mr-3"/>
-                        <IconBrandGithubFilled width={35} height={35} />
-                    </div>
-                </div>
+                            <IconBrandGithubFilled size={24} />
+                        </a>
+                    </p>
+                </footer>
             </div>
         </main>
     );

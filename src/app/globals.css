@@ -2,27 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+/* Animaciones suaves de los íconos del clima */
+@keyframes nubi-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes nubi-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-2px);
+    }
+}
+@keyframes nubi-fall {
+    0% {
+        transform: translateY(-3px);
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(6px);
+        opacity: 0;
+    }
+}
+@keyframes nubi-flash {
+    0%,
+    88%,
+    100% {
+        opacity: 1;
+    }
+    92% {
+        opacity: 0.25;
+    }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
-} */
+.nubi-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nubi-spin 40s linear infinite;
+}
+.nubi-float {
+    animation: nubi-float 6s ease-in-out infinite;
+}
+.nubi-fall {
+    animation: nubi-fall 1.6s linear infinite;
+}
+.nubi-flash {
+    animation: nubi-flash 3s linear infinite;
+}
 
-/* body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-} */
-
+@media (prefers-reduced-motion: reduce) {
+    .nubi-spin,
+    .nubi-float,
+    .nubi-fall,
+    .nubi-flash {
+        animation: none;
+    }
+}
